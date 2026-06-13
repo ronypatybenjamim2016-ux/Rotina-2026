@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Rotina 2026 – Rony</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F7F7F8;color:#1a1a1a;font-size:14px;}
+:root{
+  --purple:#5B4FE8;--purple-light:#EEEDFE;--purple-mid:#AFA9EC;
+  --green:#1D9E75;--green-light:#E1F5EE;
+  --red:#D84040;--red-light:#FCEBEB;
+  --orange:#EF9F27;--orange-light:#FAEEDA;
+  --blue:#378ADD;--blue-light:#E6F1FB;
+  --gray:#888780;--gray-light:#F1EFE8;
+  --border:#E2E2E4;--bg:#F7F7F8;--card:#fff;
+  --radius:10px;--shadow:0 1px 4px rgba(0,0,0,.08);
+}
+.app{max-width:960px;margin:0 auto;padding:16px;}
+h1{font-size:20px;font-weight:700;margin-bottom:2px;}
+.subtitle{font-size:12px;color:#666;margin-bottom:14px;}
+
+/* NAV */
+.nav{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+.nav-btn{padding:6px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:13px;color:#555;font-weight:500;}
+.nav-btn.active{background:var(--purple);color:#fff;border-color:var(--purple);}
+.week-nav{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.week-nav button{padding:4px 12px;border-radius:6px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:14px;font-weight:600;}
+.week-label{font-size:13px;font-weight:500;min-width:160px;text-align:center;}
+
+/* BACKUP BAR */
+.backup-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#FFFBEA;border:1px solid #FFE082;border-radius:var(--radius);padding:8px 14px;margin-bottom:12px;font-size:12px;color:#5D4037;}
+.backup-bar strong{color:#E65100;}
+.bk-btn{padding:5px 13px;border-radius:6px;border:1px solid #FFB300;background:#FFF8E1;cursor:pointer;font-size:12px;color:#E65100;font-weight:600;}
+.bk-btn.imp{background:#E1F5EE;border-color:#1D9E75;color:#085041;}
+.saved-badge{font-size:11px;color:var(--green);background:var(--green-light);padding:2px 10px;border-radius:20px;margin-left:auto;display:none;}
+
+/* STATS */
+.stats-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.stat-chip{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;}
+
+/* ADD ROW */
+.add-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--card);padding:10px 12px;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;}
+.add-row input,.add-row select{font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:#FAFAFA;}
+.add-row input[type=text]{flex:1;min-width:140px;}
+.add-row input[type=time]{width:82px;}
+.add-btn{padding:6px 16px;background:var(--purple);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap;}
+.add-btn:hover{background:#4840c0;}
+
+/* TABELA */
+.task-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px;}
+.task-table th{font-size:11px;font-weight:600;color:#888;padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;background:#FAFAFA;}
+.task-table td{padding:6px 8px;border-bottom:1px solid #F0F0F0;vertical-align:middle;}
+.task-table tr:last-child td{border-bottom:none;}
+.task-table tr.missed-row{background:#FFF8F8!important;}
+.status-btns{display:flex;gap:3px;}
+.status-btn{width:26px;height:26px;border-radius:50%;border:2px solid #ddd;background:none;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+.status-btn.done{background:var(--green);border-color:var(--green);color:#fff;}
+.status-btn.missed{background:var(--red);border-color:var(--red);color:#fff;}
+.cat-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;flex-shrink:0;}
+.time-input{font-size:12px;padding:3px 5px;width:76px;border:1px solid var(--border);border-radius:5px;background:#FAFAFA;}
+.task-dur{font-size:11px;color:#888;white-space:nowrap;}
+.miss-reason{font-size:11px;padding:3px 7px;border:1px solid #FFCDD2;border-radius:5px;background:#FFF8F8;color:#B71C1C;width:160px;}
+.del-btn{background:none;border:none;cursor:pointer;color:#ccc;font-size:16px;padding:2px 5px;border-radius:5px;}
+.del-btn:hover{color:var(--red);background:var(--red-light);}
+.cat-sel{font-size:11px;padding:3px 5px;border:1px solid var(--border);border-radius:5px;background:#FAFAFA;max-width:120px;}
+.task-name-input{font-size:13px;padding:2px 4px;border:1px solid transparent;border-radius:5px;background:transparent;width:100%;min-width:100px;}
+.task-name-input:hover,.task-name-input:focus{border-color:var(--border);background:#FAFAFA;outline:none;}
+
+/* SUMMARY CARDS */
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-bottom:14px;}
+.sum-card{background:var(--card);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow);}
+.sum-label{font-size:11px;color:#888;margin-bottom:3px;}
+.sum-val{font-size:20px;font-weight:700;}
+.sum-sub{font-size:10px;color:#aaa;margin-top:1px;}
+
+/* WEEK GRID */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px;}
+.week-day-card{background:var(--card);border-radius:var(--radius);padding:10px 6px;box-shadow:var(--shadow);cursor:pointer;border:2px solid transparent;text-align:center;transition:border .12s;}
+.week-day-card:hover{border-color:var(--purple-mid);}
+.week-day-card.selected{border-color:var(--purple);}
+.week-day-card.today{background:var(--purple-light);}
+.wdc-name{font-size:10px;color:#888;font-weight:700;text-transform:uppercase;}
+.wdc-num{font-size:18px;font-weight:700;margin:2px 0;}
+.wdc-bar{height:4px;border-radius:2px;background:#eee;margin:4px 0;overflow:hidden;}
+.wdc-fill{height:100%;border-radius:2px;background:var(--green);}
+.wdc-hours{font-size:10px;color:#888;}
+
+/* MONTH */
+.month-header{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.month-nav{display:flex;gap:6px;}
+.month-nav button{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:14px;font-weight:600;}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.month-dname{font-size:11px;color:#888;text-align:center;padding:5px;font-weight:700;}
+.month-cell{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:2px solid transparent;font-size:14px;font-weight:500;position:relative;transition:all .12s;}
+.month-cell:hover{background:#f0f0f0;}
+.month-cell.selected{border-color:var(--purple);}
+.month-cell.today-cell{background:var(--purple-light);font-weight:700;}
+.month-cell.has-data::after{content:'';width:6px;height:6px;border-radius:50%;position:absolute;bottom:4px;}
+.month-cell.all-done::after{background:var(--green);}
+.month-cell.has-missed::after{background:var(--orange);}
+.month-cell.partial::after{background:#90CAF9;}
+.month-cell.empty-day{color:#ccc;cursor:default;}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;}
+.leg{display:flex;align-items:center;gap:6px;font-size:12px;color:#666;}
+.leg-dot{width:9px;height:9px;border-radius:50%;}
+.section-title{font-size:13px;font-weight:600;color:#555;margin-bottom:8px;}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .task-table{font-size:12px;}
+  .week-grid{grid-template-columns:repeat(7,1fr);gap:3px;}
+  .wdc-num{font-size:14px;}
+  .add-row input[type=text]{min-width:80px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>📅 Controle de Rotina 2026</h1>
+  <p class="subtitle">Rotina diária · Marque tarefas · Acompanhe progresso semanal e mensal</p>
+
+  <div class="backup-bar">
+    <strong>💾 Salve seus dados regularmente</strong> — exporte e importe para não perder nada.
+    <button class="bk-btn" onclick="exportData()">⬇ Exportar dados</button>
+    <button class="bk-btn imp" onclick="document.getElementById('imp-file').click()">⬆ Importar dados</button>
+    <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importData(event)">
+    <span class="saved-badge" id="saved-badge">✓ Salvo</span>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="setView('dia')">Dia</button>
+    <button class="nav-btn" onclick="setView('semana')">Semana</button>
+    <button class="nav-btn" onclick="setView('mes')">Mês</button>
+    <div class="week-nav" id="week-nav-ctrl">
+      <button onclick="prevPeriod()">‹</button>
+      <span class="week-label" id="nav-label"></span>
+      <button onclick="nextPeriod()">›</button>
+    </div>
+  </div>
+
+  <div id="view-dia"></div>
+  <div id="view-semana" style="display:none"></div>
+  <div id="view-mes" style="display:none"></div>
+</div>
+
+<script>
+const CAT={
+  trabalho:  {dot:'#378ADD',label:'Trabalho',bg:'#E6F1FB'},
+  estudo:    {dot:'#5B4FE8',label:'Estudo',bg:'#EEEDFE'},
+  familia:   {dot:'#1D9E75',label:'Família/Refeição',bg:'#E1F5EE'},
+  exercicio: {dot:'#EF9F27',label:'Exercício',bg:'#FAEEDA'},
+  transicao: {dot:'#888780',label:'Higiene/Deslocamento',bg:'#F1EFE8'},
+  sono:      {dot:'#5DCAA5',label:'Sono',bg:'#D4F0E4'},
+  outro:     {dot:'#AAAAAA',label:'Outro',bg:'#F7F7F8'},
+};
+
+const BASE_SF=[
+  {id:'t1',s:'05:00',e:'06:00',name:'Exercício físico',cat:'exercicio'},
+  {id:'t2',s:'06:00',e:'06:30',name:'Banho + higiene pessoal',cat:'transicao'},
+  {id:'t3',s:'06:30',e:'07:10',name:'Café da manhã',cat:'familia'},
+  {id:'t4',s:'07:10',e:'07:30',name:'Deslocamento → Câmara',cat:'transicao'},
+  {id:'t5',s:'07:30',e:'09:00',name:'Câmara – trabalho',cat:'trabalho'},
+  {id:'t6',s:'09:00',e:'10:30',name:'Câmara – estudo',cat:'estudo'},
+  {id:'t7',s:'10:30',e:'11:00',name:'Câmara – trabalho',cat:'trabalho'},
+  {id:'t8',s:'11:00',e:'12:00',name:'Câmara – estudo',cat:'estudo'},
+  {id:'t9',s:'12:00',e:'13:30',name:'Câmara – trabalho',cat:'trabalho'},
+  {id:'t10',s:'13:30',e:'13:50',name:'Deslocamento → casa',cat:'transicao'},
+  {id:'t11',s:'13:50',e:'14:30',name:'Almoço',cat:'familia'},
+  {id:'t12',s:'14:30',e:'15:40',name:'Bloco de estudo – intervalo',cat:'estudo'},
+  {id:'t13',s:'15:40',e:'16:00',name:'Deslocamento → UBS',cat:'transicao'},
+  {id:'t14',s:'16:00',e:'19:00',name:'UBS – Agente de Saúde',cat:'trabalho'},
+  {id:'t15',s:'19:00',e:'19:20',name:'Deslocamento → casa',cat:'transicao'},
+  {id:'t16',s:'19:20',e:'20:00',name:'Jantar em família',cat:'familia'},
+  {id:'t17',s:'20:00',e:'21:30',name:'Bloco de estudo – noite',cat:'estudo'},
+  {id:'t18',s:'21:30',e:'22:00',name:'Tempo livre / família',cat:'familia'},
+  {id:'t19',s:'22:00',e:'05:00',name:'Sono',cat:'sono'},
+];
+const BASE_SAB=[
+  {id:'s1',s:'06:00',e:'07:00',name:'Exercício físico',cat:'exercicio'},
+  {id:'s2',s:'07:00',e:'07:30',name:'Banho + higiene',cat:'transicao'},
+  {id:'s3',s:'07:30',e:'08:10',name:'Café da manhã em família',cat:'familia'},
+  {id:'s4',s:'08:10',e:'11:10',name:'Bloco de estudo 1',cat:'estudo'},
+  {id:'s5',s:'11:10',e:'12:00',name:'Família / tarefas domésticas',cat:'familia'},
+  {id:'s6',s:'12:00',e:'12:50',name:'Almoço',cat:'familia'},
+  {id:'s7',s:'12:50',e:'15:20',name:'Bloco de estudo 2',cat:'estudo'},
+  {id:'s8',s:'15:20',e:'19:20',name:'Tarde livre em família',cat:'familia'},
+  {id:'s9',s:'19:20',e:'20:00',name:'Jantar',cat:'familia'},
+  {id:'s10',s:'20:00',e:'21:20',name:'Bloco de estudo 3 (opcional)',cat:'estudo'},
+  {id:'s11',s:'21:20',e:'23:00',name:'Descanso / tempo pessoal',cat:'familia'},
+];
+const BASE_DOM=[
+  {id:'d1',s:'07:00',e:'07:30',name:'Acordar com calma',cat:'transicao'},
+  {id:'d2',s:'07:30',e:'08:15',name:'Café da manhã especial',cat:'familia'},
+  {id:'d3',s:'08:15',e:'09:45',name:'Exercício / lazer ativo',cat:'exercicio'},
+  {id:'d4',s:'09:45',e:'11:45',name:'Redação dissertativa',cat:'estudo'},
+  {id:'d5',s:'11:45',e:'12:00',name:'Planejamento da semana',cat:'estudo'},
+  {id:'d6',s:'12:00',e:'13:00',name:'Almoço de domingo',cat:'familia'},
+  {id:'d7',s:'13:00',e:'22:00',name:'Tarde e noite livres',cat:'familia'},
+  {id:'d8',s:'22:00',e:'05:00',name:'Sono',cat:'sono'},
+];
+
+let view='dia',selDate=todayStr(),selMonth=new Date().getMonth(),selYear=2026,dayData={};
+
+function todayStr(){return new Date().toISOString().slice(0,10);}
+function getBase(ds){
+  const dow=new Date(ds+'T12:00:00').getDay();
+  if(dow===0) return JSON.parse(JSON.stringify(BASE_DOM));
+  if(dow===6) return JSON.parse(JSON.stringify(BASE_SAB));
+  return JSON.parse(JSON.stringify(BASE_SF));
+}
+function getTasks(ds){
+  if(!dayData[ds]) dayData[ds]=getBase(ds).map(t=>({...t,status:'pending',reason:'',uid:t.id+'_'+ds}));
+  return dayData[ds];
+}
+function toMins(t){if(!t||!t.includes(':'))return 0;const[h,m]=t.split(':').map(Number);return h*60+m;}
+function durMins(s,e){let sm=toMins(s),em=toMins(e);if(em<=sm)em+=24*60;return em-sm;}
+function durStr(m){const h=Math.floor(m/60),r=m%60;if(h&&r)return h+'h'+r+'min';if(h)return h+'h';return r+'min';}
+function fmtDate(ds){return new Date(ds+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});}
+function weekStr(ds){
+  const d=new Date(ds+'T12:00:00'),mon=new Date(d);
+  mon.setDate(d.getDate()-((d.getDay()+6)%7));
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  return mon.toLocaleDateString('pt-BR',{day:'numeric',month:'short'})+' – '+sun.toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+}
+function weekDays(ds){
+  const d=new Date(ds+'T12:00:00'),mon=new Date(d);
+  mon.setDate(d.getDate()-((d.getDay()+6)%7));
+  return Array.from({length:7},(_,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);return x.toISOString().slice(0,10);});
+}
+
+// STORAGE (localStorage para uso online)
+function save(){
+  try{
+    localStorage.setItem('rotina2026',JSON.stringify(dayData));
+    const b=document.getElementById('saved-badge');
+    b.style.display='inline-block';
+    setTimeout(()=>b.style.display='none',2000);
+  }catch(e){}
+}
+function load(){
+  try{const r=localStorage.getItem('rotina2026');if(r)dayData=JSON.parse(r);}catch(e){}
+}
+
+// EXPORT / IMPORT
+function exportData(){
+  const blob=new Blob([JSON.stringify({v:2,data:dayData},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='rotina2026_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+function importData(ev){
+  const file=ev.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const parsed=JSON.parse(e.target.result);
+      dayData=parsed.data||parsed;
+      save();renderAll();
+      alert('✅ Dados importados com sucesso!');
+    }catch(err){alert('❌ Arquivo inválido. Verifique o arquivo e tente novamente.');}
+  };
+  r.readAsText(file);
+  ev.target.value='';
+}
+
+// VIEWS
+function setView(v){
+  view=v;
+  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',['dia','semana','mes'][i]===v));
+  document.getElementById('week-nav-ctrl').style.display=v==='mes'?'none':'flex';
+  ['dia','semana','mes'].forEach(x=>document.getElementById('view-'+x).style.display=x===v?'block':'none');
+  renderAll();
+}
+function renderAll(){updateLabel();if(view==='dia')renderDia();if(view==='semana')renderSemana();if(view==='mes')renderMes();}
+function updateLabel(){
+  const el=document.getElementById('nav-label');
+  if(view==='dia')el.textContent=fmtDate(selDate);
+  else if(view==='semana')el.textContent='Semana de '+weekStr(selDate);
+  else el.textContent='';
+}
+function prevPeriod(){
+  const d=new Date(selDate+'T12:00:00');
+  view==='semana'?d.setDate(d.getDate()-7):d.setDate(d.getDate()-1);
+  selDate=d.toISOString().slice(0,10);renderAll();
+}
+function nextPeriod(){
+  const d=new Date(selDate+'T12:00:00');
+  view==='semana'?d.setDate(d.getDate()+7):d.setDate(d.getDate()+1);
+  selDate=d.toISOString().slice(0,10);renderAll();
+}
+
+// DIA
+function renderDia(){
+  const tasks=getTasks(selDate);
+  const done=tasks.filter(t=>t.status==='done');
+  const missed=tasks.filter(t=>t.status==='missed');
+  const totalM=tasks.reduce((a,t)=>a+durMins(t.s,t.e),0);
+  const doneM=done.reduce((a,t)=>a+durMins(t.s,t.e),0);
+  const catT={};
+  tasks.forEach(t=>{
+    if(!catT[t.cat])catT[t.cat]={done:0,total:0};
+    const m=durMins(t.s,t.e);catT[t.cat].total+=m;
+    if(t.status==='done')catT[t.cat].done+=m;
+  });
+
+  let h=`<div class="stats-row">
+    <span class="stat-chip" style="background:#E1F5EE;color:#085041">✅ ${done.length} realizadas · ${durStr(doneM)}</span>
+    <span class="stat-chip" style="background:#FCEBEB;color:#A32D2D">❌ ${missed.length} não realizadas</span>
+    <span class="stat-chip" style="background:#EEEDFE;color:#3C3489">⏳ ${tasks.filter(t=>t.status==='pending').length} pendentes</span>
+    <span class="stat-chip" style="background:#F1EFE8;color:#444">📊 ${durStr(totalM)} total planejado</span>
+  </div>
+  <div class="add-row">
+    <input type="text" id="nn" placeholder="Nome da nova tarefa...">
+    <input type="time" id="ns" value="06:00">
+    <input type="time" id="ne" value="07:00">
+    <select id="nc">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select>
+    <button class="add-btn" onclick="addTask()">+ Adicionar tarefa</button>
+  </div>
+  <table class="task-table">
+    <thead><tr>
+      <th style="width:62px">Status</th>
+      <th style="width:80px">Início</th>
+      <th style="width:80px">Fim</th>
+      <th style="width:58px">Dur.</th>
+      <th>Tarefa</th>
+      <th style="width:125px">Categoria</th>
+      <th style="width:170px">Motivo (não realizada)</th>
+      <th style="width:30px"></th>
+    </tr></thead><tbody>`;
+
+  tasks.forEach((t,i)=>{
+    const c=CAT[t.cat]||CAT.outro;
+    h+=`<tr class="${t.status==='missed'?'missed-row':''}" style="background:${c.bg}">
+      <td><div class="status-btns">
+        <button class="status-btn ${t.status==='done'?'done':''}" onclick="setStatus(${i},'done')" title="Realizada">✓</button>
+        <button class="status-btn ${t.status==='missed'?'missed':''}" onclick="setStatus(${i},'missed')" title="Não realizada">✗</button>
+      </div></td>
+      <td><input class="time-input" type="time" value="${t.s}" onchange="upTask(${i},'s',this.value)"></td>
+      <td><input class="time-input" type="time" value="${t.e}" onchange="upTask(${i},'e',this.value)"></td>
+      <td class="task-dur">${durStr(durMins(t.s,t.e))}</td>
+      <td><span class="cat-dot" style="background:${c.dot}"></span><input class="task-name-input" type="text" value="${t.name}" onchange="upTask(${i},'name',this.value)"></td>
+      <td><select class="cat-sel" onchange="upTask(${i},'cat',this.value)">${Object.entries(CAT).map(([k,v])=>`<option value="${k}"${k===t.cat?' selected':''}>${v.label}</option>`).join('')}</select></td>
+      <td>${t.status==='missed'?`<input class="miss-reason" type="text" placeholder="Motivo..." value="${(t.reason||'').replace(/"/g,'&quot;')}" onchange="upTask(${i},'reason',this.value)">`:''}</td>
+      <td><button class="del-btn" onclick="delTask(${i})" title="Remover">×</button></td>
+    </tr>`;
+  });
+
+  h+=`</tbody></table><div class="summary-grid">`;
+  Object.entries(catT).forEach(([cat,v])=>{
+    const c=CAT[cat]||CAT.outro;
+    h+=`<div class="sum-card" style="border-left:3px solid ${c.dot}">
+      <div class="sum-label">${c.label}</div>
+      <div class="sum-val">${durStr(v.done)}</div>
+      <div class="sum-sub">de ${durStr(v.total)} planejados</div>
+    </div>`;
+  });
+  h+=`</div>`;
+  document.getElementById('view-dia').innerHTML=h;
+}
+
+function addTask(){
+  const name=document.getElementById('nn').value.trim();
+  if(!name){alert('Digite o nome da tarefa.');return;}
+  const s=document.getElementById('ns').value,e=document.getElementById('ne').value,cat=document.getElementById('nc').value;
+  getTasks(selDate).push({id:'c'+Date.now(),uid:'c'+Date.now(),s,e,name,cat,status:'pending',reason:''});
+  getTasks(selDate).sort((a,b)=>{let am=toMins(a.s),bm=toMins(b.s);if(am<5*60)am+=24*60;if(bm<5*60)bm+=24*60;return am-bm;});
+  save();renderDia();
+}
+function setStatus(i,st){
+  const t=getTasks(selDate)[i];
+  t.status=t.status===st?'pending':st;
+  if(t.status!=='missed')t.reason='';
+  save();renderDia();
+}
+function upTask(i,f,v){getTasks(selDate)[i][f]=v;save();renderDia();}
+function delTask(i){if(confirm('Remover esta tarefa?')){getTasks(selDate).splice(i,1);save();renderDia();}}
+
+// SEMANA
+function renderSemana(){
+  const days=weekDays(selDate);
+  const DN=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  const wCat={};
+  days.forEach(ds=>{
+    getTasks(ds).forEach(t=>{
+      const m=durMins(t.s,t.e);
+      if(!wCat[t.cat])wCat[t.cat]={done:0,total:0};
+      wCat[t.cat].total+=m;
+      if(t.status==='done')wCat[t.cat].done+=m;
+    });
+  });
+
+  let h=`<div class="week-grid">`;
+  days.forEach((ds,i)=>{
+    const tasks=getTasks(ds);
+    const tot=tasks.reduce((a,t)=>a+durMins(t.s,t.e),0);
+    const done=tasks.filter(t=>t.status==='done').reduce((a,t)=>a+durMins(t.s,t.e),0);
+    const pct=tot?Math.round(done/tot*100):0;
+    h+=`<div class="week-day-card ${ds===selDate?'selected':''} ${ds===todayStr()?'today':''}" onclick="jumpDay('${ds}')">
+      <div class="wdc-name">${DN[i]}</div>
+      <div class="wdc-num">${ds.slice(8)}</div>
+      <div class="wdc-bar"><div class="wdc-fill" style="width:${pct}%"></div></div>
+      <div class="wdc-hours">${durStr(done)}/${durStr(tot)}</div>
+    </div>`;
+  });
+  h+=`</div><div class="summary-grid">`;
+  Object.entries(wCat).forEach(([cat,v])=>{
+    const c=CAT[cat]||CAT.outro;
+    h+=`<div class="sum-card" style="border-left:3px solid ${c.dot}">
+      <div class="sum-label">${c.label}</div>
+      <div class="sum-val">${durStr(v.done)}</div>
+      <div class="sum-sub">de ${durStr(v.total)}</div>
+    </div>`;
+  });
+  h+=`</div><div class="section-title">📋 Detalhes: ${fmtDate(selDate)}</div>`;
+  const tasks=getTasks(selDate);
+  h+=`<table class="task-table"><thead><tr>
+    <th style="width:30px"></th><th>Tarefa</th>
+    <th style="width:70px">Início</th><th style="width:70px">Fim</th>
+    <th style="width:60px">Dur.</th><th style="width:110px">Categoria</th><th>Motivo</th>
+  </tr></thead><tbody>`;
+  tasks.forEach(t=>{
+    const c=CAT[t.cat]||CAT.outro;
+    const icon=t.status==='done'?'✅':t.status==='missed'?'❌':'⏳';
+    h+=`<tr style="background:${c.bg}">
+      <td style="text-align:center">${icon}</td>
+      <td><span class="cat-dot" style="background:${c.dot}"></span>${t.name}</td>
+      <td>${t.s}</td><td>${t.e}</td>
+      <td class="task-dur">${durStr(durMins(t.s,t.e))}</td>
+      <td style="font-size:11px">${c.label}</td>
+      <td style="font-size:11px;color:#B71C1C">${t.reason||''}</td>
+    </tr>`;
+  });
+  h+=`</tbody></table>`;
+  document.getElementById('view-semana').innerHTML=h;
+}
+
+// MÊS
+function renderMes(){
+  const MONTHS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const DN=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  let h=`<div class="month-header">
+    <span style="font-size:16px;font-weight:700">${MONTHS[selMonth]} ${selYear}</span>
+    <div class="month-nav">
+      <button onclick="prevMonth()">‹</button>
+      <button onclick="nextMonth()">›</button>
+    </div>
+  </div><div class="month-grid">`;
+  DN.forEach(d=>h+=`<div class="month-dname">${d}</div>`);
+  const first=new Date(selYear,selMonth,1);
+  const startDow=(first.getDay()+6)%7;
+  const dim=new Date(selYear,selMonth+1,0).getDate();
+  for(let i=0;i<startDow;i++)h+=`<div class="month-cell empty-day"></div>`;
+  for(let d=1;d<=dim;d++){
+    const ds=`${selYear}-${String(selMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const tasks=dayData[ds];
+    let cls='';
+    if(tasks&&tasks.length){
+      const hasMissed=tasks.some(t=>t.status==='missed');
+      const allDone=tasks.every(t=>t.status==='done');
+      const anyDone=tasks.some(t=>t.status==='done');
+      if(hasMissed)cls='has-data has-missed';
+      else if(allDone)cls='has-data all-done';
+      else if(anyDone)cls='has-data partial';
+    }
+    h+=`<div class="month-cell ${ds===todayStr()?'today-cell':''} ${ds===selDate?'selected':''} ${cls}" onclick="jumpDay('${ds}')">${d}</div>`;
+  }
+  h+=`</div><div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#1D9E75"></div>Tudo realizado</div>
+    <div class="leg"><div class="leg-dot" style="background:#90CAF9"></div>Parcialmente realizado</div>
+    <div class="leg"><div class="leg-dot" style="background:#EF9F27"></div>Tem não realizadas</div>
+    <div class="leg"><div class="leg-dot" style="background:#ccc"></div>Sem registro</div>
+  </div>`;
+  document.getElementById('view-mes').innerHTML=h;
+}
+
+function prevMonth(){selMonth--;if(selMonth<0){selMonth=11;selYear--;}renderMes();}
+function nextMonth(){selMonth++;if(selMonth>11){selMonth=0;selYear++;}renderMes();}
+function jumpDay(ds){selDate=ds;setView('dia');}
+
+// INIT
+load();renderAll();
+</script>
+</body>
+</html>
